@@ -38,6 +38,11 @@ public static unsafe class InventorySpaceManager
                 DuoLog.Warning($"Item {Task} is protected and won't be sold.");
                 return true;
             }
+            if(Utils.ItemsBannedFromSelling.Contains(Task.ItemID))
+            {
+                DuoLog.Warning($"Item {Task} is protected by default and won't be sold.");
+                return true;
+            }
             var slot = inv->Items[Task.Slot];
             if(Task.ItemID != slot.ItemId || slot.ItemId == 0 || slot.Quantity != Task.Quantity)
             {

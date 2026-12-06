@@ -37,8 +37,6 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 
-
-
 //using OtterGui.Text.EndObjects;
 using System.Text.RegularExpressions;
 using TerraFX.Interop.DirectX;
@@ -50,18 +48,24 @@ namespace AutoRetainer.Helpers;
 
 public static unsafe class Utils
 {
+    public static List<uint> ItemsBannedFromSelling => field ??= [10155, 10373, 22317, .. Item.Values.Where(x => x.MateriaSlotCount == 3 && x.GetRarity() == ItemRarity.Blue).Select(x => x.RowId)];
+    public static List<uint> ItemsBannedFromDiscarding => field ??= [.. ItemsBannedFromSelling, .. GenericHelpers.Range(22500u, 22507u)];
+
     public static uint FindMinimumItemCondition(uint itemId, bool searchArmory)
     {
         var minConddition = 60000u;
         foreach(var x in searchArmory ? Utils.PlayerInventoryWithArmory : Utils.PlayerInvetories)
         {
             var cont = InventoryManager.Instance()->GetInventoryContainer(x);
-            for(int i = 0; i < cont->Size; i++)
+            for(var i = 0; i < cont->Size; i++)
             {
                 var item = cont->GetInventorySlot(i);
                 if(item->ItemId == itemId)
                 {
-                    if(item->Condition < minConddition) minConddition = item->Condition;
+                    if(item->Condition < minConddition)
+                    {
+                        minConddition = item->Condition;
+                    }
                 }
             }
         }
@@ -93,18 +97,42 @@ public static unsafe class Utils
 
     public static string FormatGil(long input)
     {
-        if(input < 1000) return $"{input:N0}";
-        if(input < 10000) return $"{input / 1000d:N2}K";
-        if(input < 100000) return $"{input / 1000d:N1}K";
-        if(input < 1000000) return $"{input / 1000d:N0}K";
-        if(input < 10000000) return $"{input / 1000000d:N2}M";
-        if(input < 100000000) return $"{input / 1000000d:N1}M";
+        if(input < 1000)
+        {
+            return $"{input:N0}";
+        }
+
+        if(input < 10000)
+        {
+            return $"{input / 1000d:N2}K";
+        }
+
+        if(input < 100000)
+        {
+            return $"{input / 1000d:N1}K";
+        }
+
+        if(input < 1000000)
+        {
+            return $"{input / 1000d:N0}K";
+        }
+
+        if(input < 10000000)
+        {
+            return $"{input / 1000000d:N2}M";
+        }
+
+        if(input < 100000000)
+        {
+            return $"{input / 1000000d:N1}M";
+        }
+
         return $"{input / 1000000d:N0}M";
     }
 
     public static void ConfirmYesno(IEnumerable<string> options)
     {
-        var addon = GetSpecificYesno([..options]);
+        var addon = GetSpecificYesno([.. options]);
         if(addon != null)
         {
             var m = new AddonMaster.SelectYesno(addon);
@@ -233,8 +261,16 @@ public static unsafe class Utils
 
     public static bool CanEnqueueShutdown()
     {
-        if(TryGetAddonMaster<AddonMaster._TitleMenu>(out var m) && m.IsAddonReady) return true;
-        if(Player.Interactable && !GenericHelpers.IsOccupied()) return true;
+        if(TryGetAddonMaster<AddonMaster._TitleMenu>(out var m) && m.IsAddonReady)
+        {
+            return true;
+        }
+
+        if(Player.Interactable && !GenericHelpers.IsOccupied())
+        {
+            return true;
+        }
+
         return false;
     }
 
@@ -388,7 +424,7 @@ public static unsafe class Utils
         DateTime epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         DateTime now = DateTime.UtcNow;
 
-        long days = (long)(now - epoch).TotalDays;
+        var days = (long)(now - epoch).TotalDays;
         return days;
     }
 
@@ -437,6 +473,11 @@ public static unsafe class Utils
             }
             else if(kind == IMListKind.SoftSell)
             {
+                if(Utils.ItemsBannedFromSelling.Contains(item))
+                {
+                    error = $"Item {data.GetName()} can not be sold";
+                    return false;
+                }
                 if(thisRef.IMProtectList.Contains(item))
                 {
                     error = $"Item {data.GetName()} is protected";
@@ -468,6 +509,11 @@ public static unsafe class Utils
                     error = $"Item {data.GetName()} is protected";
                     return false;
                 }
+                if(Utils.ItemsBannedFromSelling.Contains(item))
+                {
+                    error = $"Item {data.GetName()} can not be sold";
+                    return false;
+                }
                 else
                 {
                     thisRef.IMAutoVendorSoft.Remove(item);
@@ -488,6 +534,11 @@ public static unsafe class Utils
             }
             else if(kind == IMListKind.Discard)
             {
+                if(Utils.ItemsBannedFromDiscarding.Contains(item))
+                {
+                    error = $"Item {data.GetName()} can not be discarded";
+                    return false;
+                }
                 if(thisRef.IMProtectList.Contains(item))
                 {
                     error = $"Item {data.GetName()} is protected";
@@ -543,7 +594,7 @@ public static unsafe class Utils
                 return false;
             }
         }
-    } 
+    }
 
     extension(OfflineCharacterData thisRef)
     {
@@ -738,7 +789,7 @@ public static unsafe class Utils
 
         public IEnumerable<InventoryType> GetDiscardableInventories()
         {
-            return [.. PlayerInvetoriesWithCrystals, .. (Data.GetIMSettings().AllowSellFromArmory ? PlayerArmory : [])];
+            return [.. PlayerInvetoriesWithCrystals, .. Data.GetIMSettings().AllowSellFromArmory ? PlayerArmory : []];
         }
     }
 
@@ -752,7 +803,10 @@ public static unsafe class Utils
         foreach(var item in imPlan.IMDiscardList)
         {
             var cnt = CountItemsInInventory(item, null, Data.GetDiscardableInventories(), slot => imPlan.IMDiscardIgnoreStack.Contains(slot.ItemId) || slot.Quantity < imPlan.IMDiscardStackLimit);
-            if(cnt > 0) return true;
+            if(cnt > 0)
+            {
+                return true;
+            }
         }
         return false;
     }
@@ -770,6 +824,10 @@ public static unsafe class Utils
                 if(imPlan.IMProtectList.Contains(slot->ItemId))
                 {
                     DuoLog.Warning($"Requested discard of slot {type}[{slotIndex}], item {ExcelItemHelper.GetName(expectedItem)}, is protected, can not discard");
+                }
+                else if(Utils.ItemsBannedFromDiscarding.Contains(slot->ItemId))
+                {
+                    DuoLog.Warning($"Requested discard of slot {type}[{slotIndex}], item {ExcelItemHelper.GetName(expectedItem)}, is protected by default, can not discard");
                 }
                 else
                 {
@@ -797,14 +855,18 @@ public static unsafe class Utils
 
     public static bool DoesInventoryHaveMatchingItems(this EntrustPlan plan)
     {
-        if(plan.Duplicates) return true;
-        var types = (InventoryType[])([.. Utils.PlayerInvetoriesWithCrystals, .. (plan.AllowEntrustFromArmory ? Utils.PlayerArmory : [])]);
+        if(plan.Duplicates)
+        {
+            return true;
+        }
+
+        var types = (InventoryType[])[.. Utils.PlayerInvetoriesWithCrystals, .. plan.AllowEntrustFromArmory ? Utils.PlayerArmory : []];
         foreach(var x in plan.EntrustCategories)
         {
             foreach(var inv in types)
             {
                 var cont = InventoryManager.Instance()->GetInventoryContainer(inv);
-                for(int i = 0; i < cont->Size; i++)
+                for(var i = 0; i < cont->Size; i++)
                 {
                     var item = cont->Items[i];
                     if(item.ItemId > 0 && item.Quantity > 0 && (!plan.ExcludeProtected || !IsProtected(item.ItemId)) && Svc.Data.GetExcelSheet<Item>().TryGetRow(item.ItemId, out var data))
@@ -812,8 +874,8 @@ public static unsafe class Utils
                         if(data.ItemUICategory.RowId == x.ID)
                         {
                             var cnt = Utils.CountItemsInInventory(item.ItemId, null, types);
-                            if(cnt > x.AmountToKeep) 
-                            { 
+                            if(cnt > x.AmountToKeep)
+                            {
                                 PluginLog.Debug($"DoesInventoryHaveMatchingItems: Found category: {data.ItemUICategory.ValueNullable?.Name} ({data.ItemUICategory.RowId}) count: {cnt}>{x.AmountToKeep} from item {data.GetName(true)}");
                                 return true;
                             }
@@ -859,8 +921,16 @@ public static unsafe class Utils
 
     public static List<OfflineCharacterData> ApplyOrder<TOrder>(this List<OfflineCharacterData> source, List<TOrder> orders)
     {
-        if(typeof(TOrder) == typeof(RetainersVisualOrder) && (!C.EnableRetainerSort || C.RetainersVisualOrders.Count == 0)) return source;
-        if(typeof(TOrder) == typeof(DeployablesVisualOrder) && (!C.EnableDeployablesSort || C.DeployablesVisualOrders.Count == 0)) return source;
+        if(typeof(TOrder) == typeof(RetainersVisualOrder) && (!C.EnableRetainerSort || C.RetainersVisualOrders.Count == 0))
+        {
+            return source;
+        }
+
+        if(typeof(TOrder) == typeof(DeployablesVisualOrder) && (!C.EnableDeployablesSort || C.DeployablesVisualOrders.Count == 0))
+        {
+            return source;
+        }
+
         var ascending = true;
         IOrderedEnumerable<OfflineCharacterData> ordered = null;
 
@@ -909,7 +979,11 @@ public static unsafe class Utils
         {
             get
             {
-                if(plan.Name != "") return plan.Name;
+                if(plan.Name != "")
+                {
+                    return plan.Name;
+                }
+
                 return $"Unnamed Plan {plan.GUID.GetDisplayTag()}";
             }
         }
@@ -922,7 +996,10 @@ public static unsafe class Utils
                 {
                     new TickScheduler(() => plan.Items.Remove(x));
                 }
-                if(x.Data.ValueNullable != null && x.Data.Value.IsUnique) x.Quantity.ValidateRange(0, 1);
+                if(x.Data.ValueNullable != null && x.Data.Value.IsUnique)
+                {
+                    x.Quantity.ValidateRange(0, 1);
+                }
             }
         }
     }
@@ -933,7 +1010,11 @@ public static unsafe class Utils
         {
             get
             {
-                if(plan.Name != "") return plan.Name;
+                if(plan.Name != "")
+                {
+                    return plan.Name;
+                }
+
                 return $"Unnamed Plan {plan.GUID.GetDisplayTag()}";
             }
         }
@@ -1053,12 +1134,36 @@ public static unsafe class Utils
 
     public static bool ShouldSkipNPCVendor()
     {
-        if(!Data.GetIMSettings().IMSkipVendorIfRetainer) return false;
-        if(!Data.GetIMSettings().IMEnableAutoVendor) return false;
-        if(GetActiveMultiModeType() == MultiModeType.Submersibles) return false;
-        if(Data == null) return false;
-        if(!Data.Enabled) return false;
-        if(Data.GetEnabledRetainers().Length == 0) return false;
+        if(!Data.GetIMSettings().IMSkipVendorIfRetainer)
+        {
+            return false;
+        }
+
+        if(!Data.GetIMSettings().IMEnableAutoVendor)
+        {
+            return false;
+        }
+
+        if(GetActiveMultiModeType() == MultiModeType.Submersibles)
+        {
+            return false;
+        }
+
+        if(Data == null)
+        {
+            return false;
+        }
+
+        if(!Data.Enabled)
+        {
+            return false;
+        }
+
+        if(Data.GetEnabledRetainers().Length == 0)
+        {
+            return false;
+        }
+
         return true;
     }
 
@@ -1100,8 +1205,6 @@ public static unsafe class Utils
         }*/
     }
 
-
-
     public static void EnqueueVendorItemsByRetainer()
     {
         for(var i = 0; i < GameRetainerManager.Count; i++)
@@ -1125,7 +1228,7 @@ public static unsafe class Utils
 
     public static long GetRemainingSessionMiliSeconds()
     {
-        return P.TimeLaunched[0] + 3 * 24 * 60 * 60 * 1000 - DateTimeOffset.Now.ToUnixTimeMilliseconds();
+        return P.TimeLaunched[0] + (3 * 24 * 60 * 60 * 1000) - DateTimeOffset.Now.ToUnixTimeMilliseconds();
     }
 
     /// <summary>
@@ -1262,16 +1365,26 @@ public static unsafe class Utils
         uint ret = 0;
         var data = ExcelItemHelper.Get(itemId);
         debugData = [];
-        if(data == null) return 0;
+        if(data == null)
+        {
+            return 0;
+        }
+
         if(data.Value.IsUnique)
         {
             if(inventoryTypes.ContainsAny(Utils.PlayerEntireInventory))
             {
-                if(Utils.PlayerEntireInventory.Any(i => i.ContainsItem(itemId, null))) return 0;
+                if(Utils.PlayerEntireInventory.Any(i => i.ContainsItem(itemId, null)))
+                {
+                    return 0;
+                }
             }
             if(inventoryTypes.ContainsAny(Utils.RetainerEntireInventory))
             {
-                if(Utils.RetainerEntireInventory.Any(i => i.ContainsItem(itemId, null))) return 0;
+                if(Utils.RetainerEntireInventory.Any(i => i.ContainsItem(itemId, null)))
+                {
+                    return 0;
+                }
             }
         }
         if(data.Value.ItemUICategory.RowId == 59)//crystal special handling
@@ -1296,14 +1409,22 @@ public static unsafe class Utils
         {
             foreach(var type in inventoryTypes)
             {
-                if(type.EqualsAny(InventoryType.Crystals, InventoryType.RetainerCrystals)) continue;
+                if(type.EqualsAny(InventoryType.Crystals, InventoryType.RetainerCrystals))
+                {
+                    continue;
+                }
+
                 var inv = InventoryManager.Instance()->GetInventoryContainer(type);
                 for(var i = 0; i < inv->Size; i++)
                 {
                     var item = InventoryManager.Instance()->GetInventorySlot(type, i);
                     if(item->ItemId == itemId && item->Flags.HasFlag(InventoryItem.ItemFlags.HighQuality) == isHq && !item->Flags.HasFlag(InventoryItem.ItemFlags.Collectable))
                     {
-                        if(data.Value.IsUnique) return 0;
+                        if(data.Value.IsUnique)
+                        {
+                            return 0;
+                        }
+
                         debugData.Add($"[TED] [DebugData] in {type} slot {i} found incomplete stack: {ExcelItemHelper.GetName(itemId, true)} q={item->Quantity} canFit={ret}");
                         ret += (uint)(data.Value.StackSize - item->Quantity);
                     }
@@ -1321,14 +1442,26 @@ public static unsafe class Utils
     public static bool IsItemSellableByHardList(uint item, int quantity, uint? condition)
     {
         PluginLog.Trace($"IsItemSellableByHardList: {ExcelItemHelper.GetName(item)} x{quantity}");
-        if(Utils.ShouldExcludeItemByMirageOrCabinet(item, condition)) return false;
+        if(Utils.ShouldExcludeItemByMirageOrCabinet(item, condition))
+        {
+            return false;
+        }
+
         PluginLog.Trace($"Step 1");
-        if(Data.GetIMSettings().IMProtectList.Contains(item)) return false;
+        if(Data.GetIMSettings().IMProtectList.Contains(item))
+        {
+            return false;
+        }
+
         PluginLog.Trace($"Step 2");
         if(Data.GetIMSettings().IMAutoVendorHard.Contains(item))
         {
             PluginLog.Trace($"Step 3 : {Data.GetIMSettings().IMAutoVendorHardIgnoreStack.Select(x => ExcelItemHelper.GetName(x, true)).Print()}");
-            if(Data.GetIMSettings().IMAutoVendorHardIgnoreStack.Contains(item)) return true;
+            if(Data.GetIMSettings().IMAutoVendorHardIgnoreStack.Contains(item))
+            {
+                return true;
+            }
+
             var ret = quantity < Data.GetIMSettings().IMAutoVendorHardStackLimit;
             PluginLog.Trace($"Step 4 ({ret})");
             return ret;
@@ -1346,7 +1479,10 @@ public static unsafe class Utils
 
     internal static void ExtraLog(string s)
     {
-        if(C.ExtraDebug) DebugLog(s);
+        if(C.ExtraDebug)
+        {
+            DebugLog(s);
+        }
     }
 
     internal static bool ContainsAllItems<T>(this IEnumerable<T> a, IEnumerable<T> b)
@@ -1379,8 +1515,15 @@ public static unsafe class Utils
         var ret = 1f;
         if(Player.Available)
         {
-            if(Player.Object.StatusList.TryGetFirst(x => x.StatusId == 414, out var s)) ret = 1f + (float)s.Param / 100f;
-            if(Player.Object.StatusList.Any(x => x.StatusId == 1078)) ret = 1.15f;
+            if(Player.Object.StatusList.TryGetFirst(x => x.StatusId == 414, out var s))
+            {
+                ret = 1f + ((float)s.Param / 100f);
+            }
+
+            if(Player.Object.StatusList.Any(x => x.StatusId == 1078))
+            {
+                ret = 1.15f;
+            }
         }
         return ret > 1f ? ret : 1f;
     }
@@ -1539,7 +1682,11 @@ public static unsafe class Utils
 
     internal static bool IsAnyRetainersCompletedVenture()
     {
-        if(!ProperOnLogin.PlayerPresent) return false;
+        if(!ProperOnLogin.PlayerPresent)
+        {
+            return false;
+        }
+
         if(C.OfflineData.TryGetFirst(x => x.CID == Svc.ClientState.LocalContentId, out var data))
         {
             var selectedRetainers = data.GetEnabledRetainers().Where(z => z.HasVentureOrReadyToAssign(data));
@@ -1554,7 +1701,10 @@ public static unsafe class Utils
         {
             foreach(var z in data.GetEnabledRetainers())
             {
-                if(z.GetVentureSecondsRemaining() < 5 * 60) return false;
+                if(z.GetVentureSecondsRemaining() < 5 * 60)
+                {
+                    return false;
+                }
             }
         }
         return true;
@@ -1607,13 +1757,16 @@ public static unsafe class Utils
 
     internal static IGameObject GetReachableRetainerBell(bool extend)
     {
-        if(Player.Object is null) return null;
+        if(Player.Object is null)
+        {
+            return null;
+        }
 
         foreach(var x in Svc.Objects)
         {
             if((x.ObjectKind == ObjectKind.HousingEventObject || x.ObjectKind == ObjectKind.EventObj) && x.Name.ToString().EqualsIgnoreCaseAny(Lang.BellName))
             {
-                var distance = extend && (VoyageUtils.Workshops.Contains(Svc.ClientState.TerritoryType) || Player.TerritoryIntendedUse == TerritoryIntendedUseEnum.Inn) ? 20f : GetValidInteractionDistance(x) ;
+                var distance = extend && (VoyageUtils.Workshops.Contains(Svc.ClientState.TerritoryType) || Player.TerritoryIntendedUse == TerritoryIntendedUseEnum.Inn) ? 20f : GetValidInteractionDistance(x);
                 if(Vector3.Distance(x.Position, Svc.ClientState.LocalPlayer.Position) < distance && x.IsTargetable)
                 {
                     return x;
@@ -1622,8 +1775,6 @@ public static unsafe class Utils
         }
         return null;
     }
-
-
 
     internal static bool AnyRetainersAvailableCurrentChara()
     {
@@ -1653,7 +1804,9 @@ public static unsafe class Utils
     public static string UpperCaseStr(ReadOnlySeString s, sbyte article = 0)
     {
         if(article == 1)
+        {
             return s.ToDalamudString().ToString();
+        }
 
         var sb = new StringBuilder(s.ToDalamudString().ToString());
         var lastSpace = true;
@@ -1720,7 +1873,7 @@ public static unsafe class Utils
             if(new AddonMaster.SelectString(addon).Entries.TryGetFirst(x => inputTextTest(x.Text), out var entry))
             {
                 InternalLog.Debug($"Entry found: {entry}");
-                if((Throttler?.Invoke() ?? GenericThrottle))
+                if(Throttler?.Invoke() ?? GenericThrottle)
                 {
                     entry.Select();
                     InternalLog.Debug($"TrySelectSpecificEntry: selecting {entry}");
@@ -1818,7 +1971,11 @@ public static unsafe class Utils
             }
         }
         Distance = currentDistance;
-        if(Distance > 20) return null;
+        if(Distance > 20)
+        {
+            return null;
+        }
+
         return currentObject;
     }
 
@@ -1845,7 +2002,11 @@ public static unsafe class Utils
             try
             {
                 var addon = (AtkUnitBase*)Svc.GameGui.GetAddonByName("SelectYesno", i).Address;
-                if(addon == null) return null;
+                if(addon == null)
+                {
+                    return null;
+                }
+
                 if(IsAddonReady(addon))
                 {
                     var textNode = addon->GetTextNodeById(2);
@@ -1876,7 +2037,11 @@ public static unsafe class Utils
             try
             {
                 var addon = (AtkUnitBase*)Svc.GameGui.GetAddonByName("SelectYesno", i).Address;
-                if(addon == null) return null;
+                if(addon == null)
+                {
+                    return null;
+                }
+
                 if(IsAddonReady(addon))
                 {
                     var textNode = addon->GetTextNodeById(2);
@@ -1978,7 +2143,11 @@ public static unsafe class Utils
 
     internal static long GetVentureSecondsRemaining(this OfflineRetainerData ret, bool allowNegative = true)
     {
-        if(!ret.HasVenture) return allowNegative ? -999 : Math.Max(0, -999);
+        if(!ret.HasVenture)
+        {
+            return allowNegative ? -999 : Math.Max(0, -999);
+        }
+
         var x = ret.VentureEndsAt - P.Time;
         return allowNegative ? x : Math.Max(0, x);
     }
@@ -2026,8 +2195,6 @@ public static unsafe class Utils
         }
         return slots;
     }
-
-
 
     internal static bool TryParseRetainerName(string s, out string retainer)
     {

@@ -61,6 +61,17 @@ public class CharaConfig
             ImGui.Unindent(); 
         }).Draw();
         SharedUI.DrawExcludeReset(data);
+        if(C.Verbose)
+        {
+            if(ImGui.CollapsingHeader("Debug"))
+            {
+                if(ImGuiEx.Button("Transfer currently logged in character to this character info", enabled:data.CID != Player.CID && Player.CID != 0))
+                {
+                    C.OfflineData.RemoveAll(x => x.CID == Player.CID);
+                    data.CID = Player.CID;
+                }
+            }
+        }
         ImGui.PopID();
     }
 }

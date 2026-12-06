@@ -89,6 +89,9 @@ public class EntrustManager : InventoryManagementBase
             ImGui.Checkbox("Manual execution only", ref selectedPlan.ManualPlan);
             ImGuiEx.HelpMarker("Mark this plan for manual execution only. This plan will only be processed upon manual \"Entrust Items\" button click and never automatically.");
             ImGui.Checkbox("Exclude items present in protection list", ref selectedPlan.ExcludeProtected);
+            ImGuiEx.Checkbox("Make this plan forced", ref selectedPlan.Forced, !selectedPlan.ManualPlan);
+            if(selectedPlan.ManualPlan) selectedPlan.Forced = false;
+            ImGuiEx.HelpMarker("Any forced plan will automatically run on ALL retainers after main plan (if exists). Manual plans can not be made forced.");
             ImGui.Separator();
             ImGuiEx.TreeNodeCollapsingHeader($"Entrust categories ({selectedPlan.EntrustCategories.Count} selected)###ecats", () =>
             {
@@ -173,6 +176,15 @@ public class EntrustManager : InventoryManagementBase
                         }
                     }
                 }
+            });
+
+            ImGuiEx.TreeNodeCollapsingHeader($"Blacklist individual items ({selectedPlan.ExcludeItems.Count} selected)###eitems", () =>
+            {
+                ImGuiEx.TextWrapped("These items will be excluded from entrusting, even if they are found among selected categories, items or duplicates.");
+                InventoryManagementCommon.DrawListNew(
+                    itemId => selectedPlan.ExcludeItems.Add(itemId),
+                    itemId => selectedPlan.ExcludeItems.Remove(itemId),
+                    selectedPlan.ExcludeItems);
             });
         }
     }

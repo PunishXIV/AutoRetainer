@@ -11,6 +11,8 @@ public class IPC_PluginState
         EzIPC.Init(this, $"{Svc.PluginInterface.InternalName}.PluginState");
     }
 
+    [EzIPCEvent] public Action<bool[]> OnBeforePluginDisable;
+
     [EzIPC]
     public bool IsBusy()
     {

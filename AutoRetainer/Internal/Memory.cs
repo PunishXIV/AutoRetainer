@@ -129,6 +129,7 @@ internal unsafe class Memory : IDisposable
             if(slotPtr->ItemId != 0)
             {
                 if(Data.GetIMSettings().IMProtectList.Contains(slotPtr->ItemId)) throw new InvalidOperationException($"Attempted to sell protected item: {ExcelItemHelper.GetName(slotPtr->ItemId)}");
+                if(Utils.ItemsBannedFromSelling.Contains(slotPtr->ItemId)) throw new InvalidOperationException($"Attempted to sell default protected item: {ExcelItemHelper.GetName(slotPtr->ItemId)}");
                 SellItemDetour((uint)slot, type, 0);
             }
             else

@@ -37,7 +37,7 @@ public unsafe static class TaskRecursiveItemDiscard
             for(int i = 0; i < cont->Size; i++)
             {
                 var slot = cont->Items[i];
-                if(ProcessedSlots.Contains(new(invType, i)) || Data.GetIMSettings().IMProtectList.Contains(slot.ItemId) || Utils.ShouldExcludeItemByMirageOrCabinet(slot.ItemId, slot.Condition))
+                if(ProcessedSlots.Contains(new(invType, i)) || Data.GetIMSettings().IMProtectList.Contains(slot.ItemId) || Utils.ItemsBannedFromDiscarding.Contains(slot.ItemId) || Utils.ShouldExcludeItemByMirageOrCabinet(slot.ItemId, slot.Condition))
                 {
                     continue;
                 }

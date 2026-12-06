@@ -32,8 +32,9 @@ public unsafe class FastAddition : InventoryManagementBase
                 var id = (uint)(Svc.GameGui.HoveredItem % 1000000);
                 if(ImGui.GetIO().KeyShift)
                 {
-                    if(!selectedSettings.IMProtectList.Contains(id) 
+                    if(!selectedSettings.IMProtectList.Contains(id)
                     && !selectedSettings.IMAutoVendorSoft.Contains(id)
+                    && !Utils.ItemsBannedFromSelling.Contains(id)
                     && !selectedSettings.IMAutoVendorHard.Contains(id)
                     && !selectedSettings.IMDiscardList.Contains(id)
                     && !selectedSettings.IMDesynth.Contains(id)
@@ -51,7 +52,8 @@ public unsafe class FastAddition : InventoryManagementBase
                 }
                 if(ImGui.GetIO().KeyCtrl)
                 {
-                    if(!selectedSettings.IMProtectList.Contains(id) && !selectedSettings.IMAutoVendorHard.Contains(id) && !selectedSettings.IMAutoVendorSoft.Contains(id))
+                    if(!selectedSettings.IMProtectList.Contains(id) && !selectedSettings.IMAutoVendorHard.Contains(id) && !selectedSettings.IMAutoVendorSoft.Contains(id)
+                    && !Utils.ItemsBannedFromSelling.Contains(id))
                     {
                         if(selectedSettings.AddItemToList(IMListKind.HardSell, id, out var error))
                         {
@@ -65,7 +67,8 @@ public unsafe class FastAddition : InventoryManagementBase
                 }
                 if(!CSFramework.Instance()->WindowInactive && IsKeyPressed(Keys.Tab))
                 {
-                    if(!selectedSettings.IMProtectList.Contains(id) && !selectedSettings.IMDiscardList.Contains(id))
+                    if(!selectedSettings.IMProtectList.Contains(id) && !selectedSettings.IMDiscardList.Contains(id)
+                    && !Utils.ItemsBannedFromDiscarding.Contains(id))
                     {
                         if(selectedSettings.AddItemToList(IMListKind.Discard, id, out var error))
                         {

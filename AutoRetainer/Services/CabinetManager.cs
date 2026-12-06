@@ -93,6 +93,10 @@ public unsafe class CabinetManager : IDisposable
     public bool CanItemGoIntoCabinet(uint itemId, uint? condition)
     {
         if(condition != null && condition < 30000) return false;
+        if(Data.GetIMSettings().CabinetOnlyNonGear && Svc.Data.GetExcelSheet<Item>().TryGetRow(itemId, out var data))
+        {
+            if(!data.GetRarity().EqualsAny(ItemRarity.White)) return false;
+        }
         return CabinetValidItems.Contains(itemId);
     }
 

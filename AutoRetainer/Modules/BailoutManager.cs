@@ -2,6 +2,7 @@
 using AutoRetainer.Scheduler.Tasks;
 using ECommons.Automation;
 using ECommons.Automation.UIInput;
+using ECommons.IPC.Subscribers.AutoRetainer;
 using ECommons.Throttlers;
 using ECommons.UIHelpers.AddonMasterImplementations;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
@@ -172,18 +173,28 @@ internal static unsafe class BailoutManager
     {
         if(EzThrottler.Throttle("CheckPluginStates"))
         {
-            if(WrathCombo.Available && WrathCombo.GetAutoRotationState())
+            bool[] plugins = [
+                WrathCombo.Available && WrathCombo.GetAutoRotationState(),
+                BossMod.Available && BossMod.Presets_GetActiveList().Count > 0,
+                Questionable.Available && Questionable.IsRunning()];
+            if(plugins.Any(x => x))
+            {
+                //PluginLog.Debug($"Before: {plugins.Print()}");
+                S.EzIPCManager.IPC_PluginState.OnBeforePluginDisable(plugins);
+                //PluginLog.Debug($"After: {plugins.Print()}");
+            }
+            if(plugins[(int)ActivePlugin.WrathCombo])
             {
                 Svc.Commands.ProcessCommand("/wrath auto off");
                 S.AnomalyWindow.Add("Wrath Combo autorotation is on. Autoretainer has turned it off.");
             }
-            if(BossMod.Available && BossMod.Presets_GetActiveList().Count > 0)
+            if(plugins[(int)ActivePlugin.BossMod])
             {
                 BossMod.Presets_ClearActive();
                 Svc.Commands.ProcessCommand("/vbm ai off");
                 S.AnomalyWindow.Add("Boss mod was active. Autoretainer has turned it off.");
             }
-            if(Questionable.Available && Questionable.IsRunning())
+            if(plugins[(int)ActivePlugin.Questionable])
             {
                 Questionable.Stop(Svc.PluginInterface.InternalName);
                 S.AnomalyWindow.Add("Questionable was active. Autoretainer has turned it off.");

@@ -71,6 +71,7 @@ internal static unsafe class TaskEntrustDuplicates
                     var add = (x, plan.EntrustItemsAmountToKeep.SafeSelect(x));
                     if(plan.ExcludeProtected && s.IMProtectList.Contains(add.Item1)) continue;
                     if(Utils.ShouldExcludeItemByMirageOrCabinet(add.Item1, Utils.FindMinimumItemCondition(add.Item1, plan.AllowEntrustFromArmory))) continue;
+                    if(plan.ExcludeItems.Contains(add.Item1)) continue;
                     itemList.Add(add);
                     InternalLog.Debug($"[TED] From EntrustItems added item: {ExcelItemHelper.GetName(add.Item1, true)} toKeep={add.Item2}");
                 }
@@ -81,6 +82,7 @@ internal static unsafe class TaskEntrustDuplicates
                     var item = ExcelItemHelper.Get(x);
                     if(item == null) continue;
                     if(itemList.Any(s => s.ItemID == item?.RowId)) continue;
+                    if(plan.ExcludeItems.Contains(item.Value.RowId)) continue;
                     if(plan.EntrustCategories.TryGetFirst(c => c.ID == item.Value.ItemUICategory.RowId, out var info))
                     {
                         var add = (item.Value.RowId, info.AmountToKeep);
@@ -102,6 +104,7 @@ internal static unsafe class TaskEntrustDuplicates
                                 if(plan.ExcludeProtected && s.IMProtectList.Contains(item->ItemId)) continue;
                                 if(Utils.ShouldExcludeItemByMirageOrCabinet(item->ItemId, item->Condition)) continue;
                                 if(itemList.Any(s => s.ItemID == item->ItemId)) continue;
+                                if(plan.ExcludeItems.Contains(item->ItemId)) continue;
                                 var data = ExcelItemHelper.Get(item->ItemId);
                                 itemList.Add((item->ItemId, 0));
                                 InternalLog.Debug($"[TED] From retainer multistack duplicate added: {ExcelItemHelper.GetName(item->ItemId, true)}");
@@ -119,6 +122,7 @@ internal static unsafe class TaskEntrustDuplicates
                         if(item->ItemId != 0 && item->Quantity > 0)
                         {
                             if(plan.ExcludeProtected && s.IMProtectList.Contains(item->ItemId)) continue;
+                            if(plan.ExcludeItems.Contains(item->ItemId)) continue;
                             if(Utils.ShouldExcludeItemByMirageOrCabinet(item->ItemId, item->Condition)) continue;
                             var itemCount = Utils.GetItemCount(allowedPlayerInventories, item->ItemId);
                             InternalLog.Debug($"[TED] Item count for {ExcelItemHelper.GetName(item->ItemId, true)} = {itemCount}");
@@ -156,6 +160,7 @@ internal static unsafe class TaskEntrustDuplicates
                             var item = inv->GetInventorySlot(i);
                             if(plan.ExcludeProtected && s.IMProtectList.Contains(item->ItemId)) continue;
                             if(Utils.ShouldExcludeItemByMirageOrCabinet(item->ItemId, item->Condition)) continue;
+                            if(plan.ExcludeItems.Contains(item->ItemId)) continue;
                             if(item->ItemId != 0 && !itemList.Any(s => s.ItemID == item->ItemId))
                             {
                                 var data = ExcelItemHelper.Get(item->ItemId);
@@ -223,6 +228,7 @@ internal static unsafe class TaskEntrustDuplicates
                 {
                     var add = (x, plan.EntrustItemsAmountToKeep.SafeSelect(x));
                     if(plan.ExcludeProtected && s.IMProtectList.Contains(add.Item1)) continue;
+                    if(plan.ExcludeItems.Contains(add.Item1)) continue;
                     itemList.Add(add);
                     InternalLog.Debug($"[TED] From EntrustItems added item: {ExcelItemHelper.GetName(add.Item1, true)} toKeep={add.Item2}");
                 }
@@ -232,6 +238,7 @@ internal static unsafe class TaskEntrustDuplicates
                     var item = ExcelItemHelper.Get(x);
                     if(item == null) continue;
                     if(itemList.Any(s => s.ItemID == item?.RowId)) continue;
+                    if(plan.ExcludeItems.Contains(x)) continue;
                     if(plan.EntrustCategories.TryGetFirst(c => c.ID == item.Value.ItemUICategory.RowId, out var info))
                     {
                         var add = (item.Value.RowId, info.AmountToKeep);
@@ -251,6 +258,7 @@ internal static unsafe class TaskEntrustDuplicates
                             if(item->ItemId != 0 && item->Quantity > 0)
                             {
                                 if(plan.ExcludeProtected && s.IMProtectList.Contains(item->ItemId)) continue;
+                                if(plan.ExcludeItems.Contains(item->ItemId)) continue;
                                 if(itemList.Any(s => s.ItemID == item->ItemId)) continue;
                                 var data = ExcelItemHelper.Get(item->ItemId);
                                 itemList.Add((item->ItemId, 0));
@@ -269,6 +277,7 @@ internal static unsafe class TaskEntrustDuplicates
                         if(item->ItemId != 0 && item->Quantity > 0)
                         {
                             if(plan.ExcludeProtected && s.IMProtectList.Contains(item->ItemId)) continue;
+                            if(plan.ExcludeItems.Contains(item->ItemId)) continue;
                             var itemCount = Utils.GetItemCount(allowedRetainerInventories, item->ItemId);
                             InternalLog.Debug($"[TED] Item count for {ExcelItemHelper.GetName(item->ItemId, true)} = {itemCount}");
                             var data = ExcelItemHelper.Get(item->ItemId);
@@ -304,6 +313,7 @@ internal static unsafe class TaskEntrustDuplicates
                         {
                             var item = inv->GetInventorySlot(i);
                             if(plan.ExcludeProtected && s.IMProtectList.Contains(item->ItemId)) continue;
+                            if(plan.ExcludeItems.Contains(item->ItemId)) continue;
                             if(item->ItemId != 0 && !itemList.Any(s => s.ItemID == item->ItemId))
                             {
                                 var data = ExcelItemHelper.Get(item->ItemId);

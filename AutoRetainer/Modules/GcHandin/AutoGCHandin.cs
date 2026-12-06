@@ -325,8 +325,21 @@ internal static unsafe class AutoGCHandin
         for(var i = 0; i < items.Count; i++)
         {
             var item = items[i];
-            if(Data.GetIMSettings().IMProtectList.Contains(item.ItemID)) continue;
-            if(Utils.ShouldExcludeItemByMirageOrCabinet(item.ItemID, Utils.FindMinimumItemCondition(item.ItemID, IsArmoryChestEnabled()))) continue;
+            if(Data.GetIMSettings().IMProtectList.Contains(item.ItemID))
+            {
+                PluginLog.Verbose($"> Item {ExcelItemHelper.GetName(item.ItemID, true)} is protected by protection list and won't be delivered");
+                continue;
+            }
+            if(Utils.ItemsBannedFromSelling.Contains(item.ItemID))
+            {
+                PluginLog.Verbose($"> Item {ExcelItemHelper.GetName(item.ItemID, true)} is hardcoded to be protected and won't be delivered");
+                continue;
+            }
+            if(Utils.ShouldExcludeItemByMirageOrCabinet(item.ItemID, Utils.FindMinimumItemCondition(item.ItemID, IsArmoryChestEnabled())))
+            {
+                PluginLog.Verbose($"> Item {ExcelItemHelper.GetName(item.ItemID, true)} is temporarily protected as it needs to be delivered into glamour dresser or armoire and won't be delivered");
+                continue;
+            }
             var seals = (uint)(item.Seals * Utils.GetGCSealMultiplier());
             if(!checkSealCap || sealsRemaining > seals) candidates.Add((item.ItemID, seals, i));
         }

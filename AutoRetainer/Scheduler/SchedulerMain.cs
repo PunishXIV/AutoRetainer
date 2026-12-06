@@ -170,6 +170,19 @@ internal static unsafe class SchedulerMain
                                     {
                                         TaskEntrustDuplicates.EnqueueNew(selectedPlan);
                                     }
+                                    if(C.EnableEntrustManager)
+                                    {
+                                        foreach(var x in C.EntrustPlans)
+                                        {
+                                            if(ReferenceEquals(selectedPlan, x)) continue;
+                                            if(x.ManualPlan) continue;
+                                            if(x.Forced)
+                                            {
+                                                var plan = x;
+                                                TaskEntrustDuplicates.EnqueueNew(plan);
+                                            }
+                                        }
+                                    }
 
                                     //withdraw gil
                                     if(adata.WithdrawGil)

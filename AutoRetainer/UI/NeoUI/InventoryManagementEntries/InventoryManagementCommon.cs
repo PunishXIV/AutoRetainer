@@ -264,7 +264,8 @@ public unsafe class InventoryManagementCommon
             {
                 foreach(var x in EzConfig.LoadConfiguration<ARDiscardMiniConfig>(System.IO.Path.Combine(Svc.PluginInterface.ConfigDirectory.Parent.FullName, "ARDiscard.json")).DiscardingItems)
                 {
-                    if(!target.Contains(x) && !InventoryCleanupCommon.SelectedPlan.IMProtectList.Contains(x))
+                    if(!target.Contains(x) && !InventoryCleanupCommon.SelectedPlan.IMProtectList.Contains(x)
+                    && !Utils.ItemsBannedFromDiscarding.Contains(x))
                     {
                         target.Add(x);
                     }

@@ -23,6 +23,14 @@ internal unsafe class DebugMisc : DebugSectionBase
 {
     public override void Draw()
     {
+        if(ImGui.CollapsingHeader("ItemsBannedFromSelling"))
+        {
+            Utils.ItemsBannedFromSelling.Each(x => ImGuiEx.Text(ExcelItemHelper.GetName(x, true)));
+        }
+        if(ImGui.CollapsingHeader("ItemsBannedFromDiscarding"))
+        {
+            Utils.ItemsBannedFromDiscarding.Each(x => ImGuiEx.Text(ExcelItemHelper.GetName(x, true)));
+        }
         if(ImGui.CollapsingHeader("FreeCompanyExchange"))
         {
             if(ImGui.Button("Buy seal sweetener"))
